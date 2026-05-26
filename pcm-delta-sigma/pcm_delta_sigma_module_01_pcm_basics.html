@@ -1,0 +1,1038 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PCM 基础：数字音乐如何被记录</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #080705;
+      --panel: #12100b;
+      --panel-2: #19140c;
+      --ink: #f6edd7;
+      --muted: #c9b98d;
+      --soft: #8f7f58;
+      --gold: #d6a83f;
+      --gold-2: #f2d47d;
+      --line: rgba(214, 168, 63, 0.24);
+      --shadow: rgba(0, 0, 0, 0.45);
+    }
+    
+    * { box-sizing: border-box; }
+    
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      line-height: 1.78;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 20% 0%, rgba(214, 168, 63, 0.14), transparent 28rem),
+        linear-gradient(135deg, #090704 0%, #151006 44%, #050403 100%);
+    }
+    
+    a { color: var(--gold-2); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    
+    .page {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 40px 24px 72px;
+    }
+    
+    header {
+      border: 1px solid var(--line);
+      background: linear-gradient(145deg, rgba(25, 20, 12, 0.96), rgba(10, 8, 5, 0.92));
+      box-shadow: 0 22px 70px var(--shadow);
+      padding: 32px;
+      margin-bottom: 24px;
+    }
+    
+    .eyebrow {
+      margin: 0 0 12px;
+      color: var(--gold-2);
+      font-size: 13px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    
+    h1 {
+      margin: 0;
+      font-size: clamp(30px, 5vw, 58px);
+      line-height: 1.12;
+      letter-spacing: 0;
+    }
+    
+    .summary {
+      max-width: 760px;
+      margin: 18px 0 0;
+      color: var(--muted);
+      font-size: 16px;
+    }
+    
+    nav {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+      margin: 24px 0;
+    }
+    
+    nav a {
+      display: block;
+      border: 1px solid var(--line);
+      background: rgba(18, 16, 11, 0.78);
+      padding: 10px 12px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    
+    nav a.current {
+      color: #080705;
+      background: linear-gradient(135deg, var(--gold-2), var(--gold));
+      border-color: rgba(242, 212, 125, 0.8);
+      font-weight: 700;
+    }
+    
+    main {
+      border: 1px solid var(--line);
+      background: rgba(12, 10, 6, 0.88);
+      padding: 28px 32px 42px;
+    }
+    
+    h2 {
+      margin: 44px 0 16px;
+      padding-top: 28px;
+      border-top: 1px solid var(--line);
+      color: var(--gold-2);
+      font-size: clamp(24px, 3vw, 34px);
+      line-height: 1.25;
+      letter-spacing: 0;
+    }
+    
+    h2:first-child {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: 0;
+    }
+    
+    p { margin: 0 0 18px; }
+    ul { margin: 0 0 20px 1.2em; padding: 0; }
+    li { margin: 6px 0; }
+    
+    code {
+      color: var(--gold-2);
+      background: rgba(214, 168, 63, 0.12);
+      border: 1px solid rgba(214, 168, 63, 0.2);
+      padding: 0.1em 0.34em;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 0.92em;
+    }
+    
+    pre {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      background: #050403;
+      padding: 16px 18px;
+      margin: 18px 0 24px;
+    }
+    
+    pre code {
+      display: block;
+      border: 0;
+      background: transparent;
+      padding: 0;
+      color: #f5d67c;
+    }
+    
+    figure {
+      margin: 30px 0;
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(25, 20, 12, 0.92), rgba(7, 6, 4, 0.95));
+      padding: 14px;
+    }
+    
+    img {
+      display: block;
+      width: 100%;
+      max-height: 720px;
+      object-fit: contain;
+      background: #030302;
+    }
+    
+    figcaption {
+      margin-top: 10px;
+      color: var(--soft);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    
+    .footer {
+      margin-top: 24px;
+      color: var(--soft);
+      font-size: 13px;
+    }
+    /* BEGIN PLAYGROUND CSS */
+
+    .concept-playground {
+      margin: 44px 0 6px;
+      border: 1px solid rgba(214, 168, 63, 0.32);
+      background: linear-gradient(145deg, rgba(25, 20, 12, 0.96), rgba(7, 6, 4, 0.96));
+      box-shadow: 0 18px 60px rgba(0, 0, 0, 0.34);
+      padding: 22px;
+    }
+
+    .pg-head {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .pg-kicker {
+      margin: 0;
+      color: var(--gold-2);
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .concept-playground h2 {
+      margin: 0;
+      padding: 0;
+      border: 0;
+      font-size: clamp(22px, 3vw, 32px);
+      color: var(--ink);
+    }
+
+    .pg-deck {
+      margin: 0;
+      color: var(--muted);
+      max-width: 760px;
+    }
+
+    .pg-grid {
+      display: grid;
+      grid-template-columns: minmax(240px, 0.86fr) minmax(0, 1.35fr);
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .pg-panel {
+      border: 1px solid var(--line);
+      background: rgba(8, 7, 5, 0.72);
+      padding: 16px;
+      min-width: 0;
+    }
+
+    .pg-presets {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .pg-button {
+      border: 1px solid rgba(214, 168, 63, 0.38);
+      background: rgba(18, 16, 11, 0.9);
+      color: var(--muted);
+      padding: 9px 10px;
+      font: inherit;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .pg-button:hover,
+    .pg-button.active {
+      color: #090704;
+      background: linear-gradient(135deg, var(--gold-2), var(--gold));
+    }
+
+    .pg-field {
+      display: grid;
+      gap: 7px;
+      margin-top: 14px;
+    }
+
+    .pg-field label {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .pg-value {
+      color: var(--gold-2);
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      white-space: nowrap;
+    }
+
+    .pg-field input,
+    .pg-field select {
+      width: 100%;
+      accent-color: var(--gold);
+      color: var(--ink);
+      background: #070604;
+      border: 1px solid rgba(214, 168, 63, 0.28);
+      padding: 8px;
+      font: inherit;
+    }
+
+    .pg-stage {
+      display: grid;
+      grid-template-rows: minmax(320px, auto) auto;
+      gap: 12px;
+    }
+
+    .pg-canvas {
+      width: 100%;
+      height: 340px;
+      display: block;
+      border: 1px solid rgba(214, 168, 63, 0.22);
+      background: radial-gradient(circle at 20% 10%, rgba(214, 168, 63, 0.08), transparent 20rem), #050403;
+    }
+
+    .pg-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .pg-metric {
+      border: 1px solid rgba(214, 168, 63, 0.2);
+      background: rgba(18, 16, 11, 0.72);
+      padding: 10px;
+      min-width: 0;
+    }
+
+    .pg-metric b {
+      display: block;
+      color: var(--gold-2);
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 14px;
+      overflow-wrap: anywhere;
+    }
+
+    .pg-metric span {
+      color: var(--soft);
+      font-size: 12px;
+    }
+
+    @media (max-width: 860px) {
+      .pg-grid { grid-template-columns: 1fr; }
+      .pg-metrics { grid-template-columns: 1fr; }
+    }
+
+    /* END PLAYGROUND CSS */
+
+    @media (max-width: 680px) {
+      .page { padding: 20px 14px 48px; }
+      header, main { padding: 22px 18px; }
+    }
+
+  </style>
+<script>
+  window.MathJax = {
+    tex: {
+      inlineMath: [['\\(', '\\)']],
+      displayMath: [['\\[', '\\]']]
+    },
+    svg: { fontCache: 'global' }
+  };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <p class="eyebrow">PCM / Delta-Sigma Review Module 1</p>
+      <h1>PCM 基础：数字音乐如何被记录</h1>
+    </header>
+    <nav aria-label="模块导航">
+      <a class="current" href="pcm_delta_sigma_module_01_pcm_basics.html">PCM 基础</a>
+      <a href="pcm_delta_sigma_module_02_frequency_sampling.html">频域与采样</a>
+      <a href="pcm_delta_sigma_module_03_pcm_to_bitstream.html">工程转折</a>
+      <a href="pcm_delta_sigma_module_04_preprocess_filtering.html">前处理滤波</a>
+      <a href="pcm_delta_sigma_module_05_modulation_noise_shaping.html">调制核心</a>
+      <a href="pcm_delta_sigma_module_06_decoding_reconstruction.html">解码重建</a>
+    </nav>
+    <main>
+      <h2>1. 从一个 WAV/PCM 文件开始</h2>
+      <p>如果我们从一首最普通的数字音乐开始，比如一个未压缩的 WAV 文件，最先遇到的通常就是 PCM。很多人听说过 <code>44.1 kHz / 16-bit / stereo</code> 这样的参数，但这些数字到底意味着什么？一个音频文件里没有连续流动的空气压力，也没有真正上下起伏的电压波形，它只是存了一串数字。问题是：为什么这一串数字最后能重新变成音乐？</p>
+      <p>PCM 是 Pulse Code Modulation，中文通常译作「脉冲编码调制」。这个名字听起来有些通信工程味，但它的基本想法非常直接：每隔一小段固定时间，看一眼声音波形此刻的高度，然后把这个高度记成一个数字。连续的声音波形因此被变成一排按时间顺序排列的采样点。</p>
+      <p>可以把 PCM 想成一张非常密的时间表。横向看，它记录的是「什么时候测量一次」；纵向看，它记录的是「这一次测到的幅度有多大」。采样率决定横向有多密，位深决定纵向能分得多细。</p>
+      <p>以 CD 常见的 <code>44.1 kHz / 16-bit / stereo</code> 为例：</p>
+      <ul><li><code>44.1 kHz</code> 表示每个声道每秒记录 <code>44,100</code> 个采样点。</li><li><code>16-bit</code> 表示每个采样点用 16 bit 记录幅度，因此一共有 <code>2^16 = 65,536</code> 个可能的幅度刻度。</li><li><code>stereo</code> 表示有左右两个声道，所以每个时间位置上通常会有左声道和右声道各一个采样值。</li></ul>
+      <p>如果用有符号整数来存储 16-bit PCM，那么一个采样点常见的取值范围是 <code>-32768</code> 到 <code>32767</code>。这些数字本身不是声音，它们更像是对电压或声压波形的刻度描述。播放时，DAC 会把这些数字重新变成对应的电压变化，再通过放大器和扬声器推动空气，最终形成我们听到的声音。</p>
+      <p>这里有一个很重要的直觉：PCM 并不是把音乐切成一段段互不相关的小碎片，而是在规则的时间网格上记录波形的位置。采样率越高，时间网格越密；位深越高，每个位置上的高度刻度越细。也就是说，采样率负责时间方向的精度，位深负责幅度方向的精度。</p>
+      <p>所以，追求音源的高采样率是有一定道理的。更高的采样率意味着更高的 Nyquist 频率，也就是系统理论上能容纳更宽的频率范围；它还可以给数字滤波器和模拟滤波器留下更宽松的过渡带，让滤波不必在可听频带边缘突然变得很陡。在录音、混音、变速、变调、插件处理等生产环节里，高采样率也可能减少某些处理带来的混叠风险。不过，这并不等于采样率越高就必然越好听。最终能不能听出差异，还取决于录音质量、滤波设计、DAC、模拟输出级以及后续播放链路。</p>
+      <figure><img src="generated_infographics/pcm_sampling_black_gold.png" alt="连续波形、采样点与幅度刻度"><figcaption>连续波形、采样点与幅度刻度</figcaption></figure>
+      <p>这一点会成为后续理解 Delta-Sigma 解码的入口，PCM 的思路是让每个采样点尽量准确地描述幅度；而 Delta-Sigma 会走一条看起来很不一样的路：单个采样点只保留很少的幅度状态，甚至只有 1 bit，但它用极高的时间密度、反馈和滤波来表达同一个音频信号。</p>
+      <p>连续波形在固定时间间隔上被记录为采样点，每个采样点再落到有限的幅度刻度上，这就是理解 PCM 的第一层直觉。</p>
+      <h2>2. PCM 的两个核心动作：采样与量化</h2>
+      <p>上一节说 PCM 像一张时间表，每隔固定时间记录一次波形高度。更准确地说，PCM 做了两个动作：先采样，再量化。</p>
+      <p>采样解决的是时间问题。真实声音和模拟电压都是连续变化的，我们可以把它写成 <span class="math-inline">\(x(t)\)</span>，其中 <code>t</code> 表示时间。连续的意思是：理论上每一个瞬间都有一个值。但数字系统不可能记录无限多个瞬间，所以它只能按固定间隔去观察这个波形。</p>
+      <p>如果采样率是 <span class="math-inline">\(F_s\)</span>，那么相邻两次采样之间的时间间隔就是 <span class="math-inline">\(\frac{1}{F_s}\)</span>。于是，原来连续的 <span class="math-inline">\(x(t)\)</span> 会变成一串按编号排列的值：</p>
+      <div class="math-display">\[x[n] = x\!\left(\frac{n}{F_s}\right)\]</div>
+      <p>这里的 <span class="math-inline">\(n\)</span> 是第几个采样点。比如 <span class="math-inline">\(F_s=44{,}100\,\mathrm{Hz}\)</span> 时，系统每秒取 <code>44,100</code> 次样，相邻两次采样间隔是 <span class="math-inline">\(\frac{1}{44100}\)</span> 秒，约等于 <code>22.68</code> 微秒；第 0 个点、第 1 个点、第 2 个点不断排下去，就形成了数字音频的时间骨架。</p>
+      <p>采样率越高，这张时间网格越密。它并不直接表示每个采样点有多精细，而是表示我们在时间轴上看得有多频繁。用拍照来比喻，采样率像视频帧率：帧率越高，运动被记录得越密；帧率太低，快速变化就可能被看错。</p>
+      <p>量化解决的是幅度问题。采样之后，我们知道了「应该在哪些时间点记录波形」，但每个时间点上的波形高度仍然可能是一个连续值。数字系统不能保存无限精细的小数，只能把这个高度放到有限的刻度上。</p>
+      <p>以 16-bit PCM 为例，它一共有 <code>2^16 = 65,536</code> 个不同的幅度刻度。如果用有符号整数表示，常见范围是 <code>-32768</code> 到 <code>32767</code>。假设我们把最大负幅度到最大正幅度归一化成 <code>-1</code> 到 <code>+1</code>，那么整个高度范围会被切成大约 <code>65,536</code> 份；相邻两个刻度之间的距离约为 <code>2 / 65536 = 1 / 32768</code>，也就是约 <code>0.0000305</code>。换句话说，16-bit PCM 每一级大约只占满幅度范围的 <code>0.003%</code>。这就是为什么 16-bit 听起来已经可以很细腻：它不是没有误差，而是每一级台阶已经非常小。</p>
+      <p>同理，追求音源的高位深也是有一定道理的。位深越高，幅度刻度越细，单次量化带来的误差越小；从动态范围角度看，理想情况下每增加 1 bit，大约可以增加 <code>6 dB</code> 的动态范围。16-bit PCM 的理论动态范围大约是 <code>96 dB</code>，24-bit PCM 则可以达到约 <code>144 dB</code>。真实设备会受到模拟噪声、电源、麦克风、前级和环境底噪限制，不一定能用满这个理论值，但在录音和制作阶段，24-bit 仍然很有价值：它给录音电平、后期增益、混音叠加和效果处理留下更多余量，降低因为电平设置不完美而损失细节或产生削波的风险。</p>
+      <p>这里的 <span class="math-inline">\(\mathrm{dB}\)</span> 是 decibel，也就是分贝。它不是在说某种绝对「长度」或「重量」，而是在说两个量之间差了多少倍。因为人耳对响度的感受本来就更接近对数关系，所以音频工程特别喜欢用 dB 来表示增益、衰减和动态范围。说动态范围增加 <code>6 dB</code>，本质上是在说「最大有用信号」和「底噪或最小可分辨误差」之间的比例又拉开了一截。</p>
+      <p>为什么 1 bit 大约对应 <code>6 dB</code>？可以先抓住直觉：每多 1 bit，量化刻度数就翻一倍。刻度翻倍，代表在同样的满幅度范围里，每一级台阶大约缩小一半，于是量化误差的量级也大致减半。动态范围如果按幅度比来写，常用公式是：</p>
+      <div class="math-display">\[\text{动态范围}\,(\mathrm{dB}) = 20\log_{10}(\text{幅度比})\]</div>
+      <p>当幅度比变成原来的 <code>2</code> 倍时：</p>
+      <div class="math-display">\[20\log_{10}(2) \approx 6.02\,\mathrm{dB}\]</div>
+      <p>所以常见的经验说法就是「每增加 1 bit，理论动态范围增加约 <code>6 dB</code>」。继续往下推，<code>16 bit × 6.02 ≈ 96 dB</code>，<code>24 bit × 6.02 ≈ 144 dB</code>。这是理想均匀量化下的近似结果，足够帮助我们理解为什么位深提升会直接改善可表示的动态范围。</p>
+      <p>这一步就是量化。可以把它想象成用一把有刻度的尺去量高度：真实高度可能落在两个刻度之间，但记录时必须选一个最接近的刻度。位深越高，刻度越密，误差通常越小；位深越低，刻度越粗，误差通常越明显。</p>
+      <p>用公式写就是：</p>
+      <div class="math-display">\[e[n] = Q(x[n]) - x[n]\]</div>
+      <p>其中 <span class="math-inline">\(Q(x[n])\)</span> 是量化后的数字值，<span class="math-inline">\(x[n]\)</span> 是理想采样值，<span class="math-inline">\(e[n]\)</span> 就是量化误差。这个误差不是设备坏了才出现，而是只要用有限 bit 表示连续幅度就一定会出现。16-bit PCM 之所以听起来可以很干净，是因为它的幅度刻度已经足够细，量化误差在正常设计下会低到很难被察觉。</p>
+      <figure><img src="generated_infographics/pcm_sampling_quantization_black_gold.png" alt="PCM 的采样与量化"><figcaption>PCM 的采样与量化</figcaption></figure>
+      <p>采样把连续波形变成离散时间序列，量化把每个采样值映射到有限的幅度刻度上；两者分别对应时间方向和幅度方向的离散化。</p>
+      <p>所以，PCM 的基本策略可以概括为一句话：在固定时间间隔上取点，并且让每个点尽量精确地记录幅度。采样率负责「多久记一次」，位深负责「每次记得多细」。这也是 PCM 直观、易编辑、易处理的原因：每个采样点都像是在回答同一个问题，此刻的波形高度是多少？</p>
+      <p>但这也埋下了后文的转折。PCM 的自然思路是「每个点尽量记得准」；Delta-Sigma 的思路则是「单个点精度很低，但点非常密，并且用反馈管理误差」。理解了采样和量化这两个动作，我们才会真正看懂 Delta-Sigma 为什么敢用 1-bit 或少 bit 的高速位流来表达音乐。</p>
+<section class="concept-playground" data-playground="dynamic">
+  <div class="pg-head">
+    <p class="pg-kicker">Interactive Explorer</p>
+    <h2>位深与动态范围</h2>
+    <p class="pg-deck">调节位深、设备底噪和录音余量，观察理论动态范围与真实可用空间之间的差别。</p>
+  </div>
+  <div class="pg-grid">
+    <aside class="pg-panel" aria-label="interactive controls">
+      <div class="pg-presets"></div>
+      <div class="pg-fields"></div>
+    </aside>
+    <section class="pg-panel pg-stage" aria-label="live preview">
+      <canvas class="pg-canvas"></canvas>
+      <div class="pg-metrics"></div>
+    </section>
+  </div>
+</section>
+<section class="concept-playground" data-playground="pcm">
+  <div class="pg-head">
+    <p class="pg-kicker">Interactive Explorer</p>
+    <h2>采样与量化</h2>
+    <p class="pg-deck">调节采样率、位深和信号频率，观察时间网格、量化台阶和动态范围怎样变化。</p>
+  </div>
+  <div class="pg-grid">
+    <aside class="pg-panel" aria-label="playground controls">
+      <div class="pg-presets"></div>
+      <div class="pg-fields"></div>
+    </aside>
+    <section class="pg-panel pg-stage" aria-label="live preview">
+      <canvas class="pg-canvas"></canvas>
+      <div class="pg-metrics"></div>
+    </section>
+  </div>
+</section>
+    </main>
+    <p class="footer">Source: pcm_delta_sigma_decoding_split_review.md</p>
+  </div>
+<script>
+(() => {
+  const CONFIGS = {
+    pcm: {
+      defaults: { sampleRate: 44.1, bitDepth: 16, freq: 5, amplitude: 80 },
+      presets: [
+        ['CD 标准', { sampleRate: 44.1, bitDepth: 16, freq: 5, amplitude: 80 }],
+        ['低清晰度', { sampleRate: 16, bitDepth: 4, freq: 5, amplitude: 80 }],
+        ['高采样制作', { sampleRate: 96, bitDepth: 24, freq: 12, amplitude: 70 }],
+        ['逼近边界', { sampleRate: 22.05, bitDepth: 8, freq: 10, amplitude: 90 }]
+      ],
+      controls: [
+        { key: 'sampleRate', label: '采样率', type: 'select', unit: 'kHz', options: [[16, '16 kHz'], [22.05, '22.05 kHz'], [44.1, '44.1 kHz'], [48, '48 kHz'], [96, '96 kHz']] },
+        { key: 'bitDepth', label: '位深', type: 'select', unit: 'bit', options: [[4, '4-bit'], [8, '8-bit'], [16, '16-bit'], [24, '24-bit']] },
+        { key: 'freq', label: '信号频率', type: 'range', min: 1, max: 18, step: 1, unit: 'kHz' },
+        { key: 'amplitude', label: '幅度', type: 'range', min: 20, max: 100, step: 5, unit: '%' }
+      ]
+    },
+    nyquist: {
+      defaults: { sampleRate: 44.1, freq: 18, filter: 'on' },
+      presets: [
+        ['安全频带', { sampleRate: 44.1, freq: 12, filter: 'on' }],
+        ['贴近边界', { sampleRate: 44.1, freq: 21, filter: 'on' }],
+        ['混叠陷阱', { sampleRate: 44.1, freq: 30, filter: 'off' }],
+        ['高采样率', { sampleRate: 96, freq: 30, filter: 'on' }]
+      ],
+      controls: [
+        { key: 'sampleRate', label: '采样率', type: 'select', unit: 'kHz', options: [[44.1, '44.1 kHz'], [48, '48 kHz'], [96, '96 kHz']] },
+        { key: 'freq', label: '输入频率', type: 'range', min: 5, max: 60, step: 1, unit: 'kHz' },
+        { key: 'filter', label: '采样前低通', type: 'select', options: [['on', '开启'], ['off', '关闭']] }
+      ]
+    },
+    bitstream: {
+      defaults: { bitDepth: 16, mismatch: 0.3, rate: 64 },
+      presets: [
+        ['线性多 bit', { bitDepth: 16, mismatch: 0.3, rate: 16 }],
+        ['刻度压力', { bitDepth: 24, mismatch: 1.8, rate: 16 }],
+        ['高速 1-bit', { bitDepth: 1, mismatch: 0.1, rate: 64 }],
+        ['少 bit 折中', { bitDepth: 5, mismatch: 0.4, rate: 32 }]
+      ],
+      controls: [
+        { key: 'bitDepth', label: '单点幅度等级', type: 'select', unit: 'bit', options: [[1, '1-bit'], [5, '5-bit'], [16, '16-bit'], [24, '24-bit']] },
+        { key: 'mismatch', label: '模拟刻度误差', type: 'range', min: 0, max: 3, step: 0.1, unit: '%' },
+        { key: 'rate', label: '时间密度', type: 'select', unit: 'x', options: [[16, '16x'], [32, '32x'], [64, '64x'], [128, '128x']] }
+      ]
+    },
+    filter: {
+      defaults: { osr: 8, filterType: 'sharp', transition: 18 },
+      presets: [
+        ['Sharp 插值', { osr: 8, filterType: 'sharp', transition: 12 }],
+        ['Slow 滚降', { osr: 8, filterType: 'slow', transition: 32 }],
+        ['Minimum Phase', { osr: 8, filterType: 'minimum', transition: 22 }],
+        ['NOS 对照', { osr: 1, filterType: 'nos', transition: 45 }]
+      ],
+      controls: [
+        { key: 'osr', label: '过采样倍数', type: 'select', unit: 'x', options: [[1, '1x'], [2, '2x'], [4, '4x'], [8, '8x'], [16, '16x']] },
+        { key: 'filterType', label: '滤波策略', type: 'select', options: [['sharp', 'Sharp'], ['slow', 'Slow'], ['minimum', 'Minimum phase'], ['nos', 'NOS']] },
+        { key: 'transition', label: '过渡带宽度', type: 'range', min: 8, max: 48, step: 2, unit: '%' }
+      ]
+    },
+    shaping: {
+      defaults: { osr: 64, bits: 1, order: 2 },
+      presets: [
+        ['DSD64 直觉', { osr: 64, bits: 1, order: 2 }],
+        ['更高 OSR', { osr: 128, bits: 1, order: 3 }],
+        ['多 bit 调制器', { osr: 64, bits: 5, order: 3 }],
+        ['弱整形对照', { osr: 16, bits: 1, order: 1 }]
+      ],
+      controls: [
+        { key: 'osr', label: 'OSR', type: 'select', options: [[16, '16'], [32, '32'], [64, '64'], [128, '128']] },
+        { key: 'bits', label: '量化器 bit', type: 'select', unit: 'bit', options: [[1, '1-bit'], [3, '3-bit'], [5, '5-bit']] },
+        { key: 'order', label: '噪声整形阶数', type: 'select', options: [[1, '一阶'], [2, '二阶'], [3, '三阶'], [5, '五阶']] }
+      ]
+    },
+    dynamic: {
+      defaults: { bitDepth: 16, noise: -96, headroom: 12 },
+      presets: [
+        ['16-bit CD', { bitDepth: 16, noise: -96, headroom: 12 }],
+        ['24-bit 制作', { bitDepth: 24, noise: -120, headroom: 24 }],
+        ['8-bit 对照', { bitDepth: 8, noise: -48, headroom: 6 }],
+        ['模拟底噪限制', { bitDepth: 24, noise: -96, headroom: 18 }]
+      ],
+      controls: [
+        { key: 'bitDepth', label: '位深', type: 'select', unit: 'bit', options: [[8, '8-bit'], [16, '16-bit'], [20, '20-bit'], [24, '24-bit']] },
+        { key: 'noise', label: '设备底噪', type: 'range', min: -140, max: -40, step: 2, unit: 'dBFS' },
+        { key: 'headroom', label: '录音余量', type: 'range', min: 0, max: 36, step: 1, unit: 'dB' }
+      ]
+    },
+    fourier: {
+      defaults: { fundamental: 3, harmonics: 3, phase: 0 },
+      presets: [
+        ['纯正弦', { fundamental: 3, harmonics: 1, phase: 0 }],
+        ['泛音丰富', { fundamental: 3, harmonics: 5, phase: 0 }],
+        ['相位错开', { fundamental: 3, harmonics: 4, phase: 75 }],
+        ['低频主体', { fundamental: 1, harmonics: 4, phase: 20 }]
+      ],
+      controls: [
+        { key: 'fundamental', label: '基频', type: 'range', min: 1, max: 8, step: 1, unit: 'x' },
+        { key: 'harmonics', label: '泛音数量', type: 'range', min: 1, max: 8, step: 1, unit: '个' },
+        { key: 'phase', label: '相位偏移', type: 'range', min: 0, max: 180, step: 5, unit: '°' }
+      ]
+    },
+    transition: {
+      defaults: { sampleRate: 44.1, audioBand: 20, rolloff: 'sharp' },
+      presets: [
+        ['CD 窄过渡', { sampleRate: 44.1, audioBand: 20, rolloff: 'sharp' }],
+        ['48 kHz', { sampleRate: 48, audioBand: 20, rolloff: 'medium' }],
+        ['96 kHz 宽余量', { sampleRate: 96, audioBand: 20, rolloff: 'slow' }],
+        ['高频带压力', { sampleRate: 44.1, audioBand: 21, rolloff: 'sharp' }]
+      ],
+      controls: [
+        { key: 'sampleRate', label: '采样率', type: 'select', unit: 'kHz', options: [[44.1, '44.1 kHz'], [48, '48 kHz'], [96, '96 kHz']] },
+        { key: 'audioBand', label: '音频带上限', type: 'range', min: 16, max: 22, step: .5, unit: 'kHz' },
+        { key: 'rolloff', label: '滚降策略', type: 'select', options: [['sharp', 'Sharp'], ['medium', 'Medium'], ['slow', 'Slow']] }
+      ]
+    },
+    dacerror: {
+      defaults: { bitDepth: 16, mismatch: .4, correction: 'none' },
+      presets: [
+        ['理想刻度', { bitDepth: 16, mismatch: 0, correction: 'none' }],
+        ['轻微误差', { bitDepth: 16, mismatch: .4, correction: 'none' }],
+        ['高位深压力', { bitDepth: 24, mismatch: 1.4, correction: 'none' }],
+        ['校准后', { bitDepth: 20, mismatch: .5, correction: 'calibrated' }]
+      ],
+      controls: [
+        { key: 'bitDepth', label: '目标位深', type: 'select', unit: 'bit', options: [[12, '12-bit'], [16, '16-bit'], [20, '20-bit'], [24, '24-bit']] },
+        { key: 'mismatch', label: '刻度不匹配', type: 'range', min: 0, max: 3, step: .1, unit: '%' },
+        { key: 'correction', label: '误差校正', type: 'select', options: [['none', '无'], ['calibrated', '校准/匹配']] }
+      ]
+    },
+    density: {
+      defaults: { level: 60, window: 32, bitMode: '1bit' },
+      presets: [
+        ['中等幅度', { level: 60, window: 32, bitMode: '1bit' }],
+        ['高幅度', { level: 85, window: 32, bitMode: '1bit' }],
+        ['低幅度', { level: 25, window: 32, bitMode: '1bit' }],
+        ['少 bit 内部', { level: 60, window: 48, bitMode: 'multibit' }]
+      ],
+      controls: [
+        { key: 'level', label: '目标幅度', type: 'range', min: 5, max: 95, step: 5, unit: '%' },
+        { key: 'window', label: '观察窗口', type: 'select', unit: 'samples', options: [[16, '16 点'], [32, '32 点'], [48, '48 点'], [64, '64 点']] },
+        { key: 'bitMode', label: '量化模式', type: 'select', options: [['1bit', '1-bit'], ['multibit', '少 bit']] }
+      ]
+    },
+    zeroimage: {
+      defaults: { factor: 4, imageGain: 70, lpf: 'on' },
+      presets: [
+        ['4x 插值', { factor: 4, imageGain: 70, lpf: 'on' }],
+        ['只插零', { factor: 4, imageGain: 80, lpf: 'off' }],
+        ['8x 过采样', { factor: 8, imageGain: 65, lpf: 'on' }],
+        ['低倍数压力', { factor: 2, imageGain: 75, lpf: 'on' }]
+      ],
+      controls: [
+        { key: 'factor', label: '升采样倍数', type: 'select', unit: 'x', options: [[2, '2x'], [4, '4x'], [8, '8x']] },
+        { key: 'imageGain', label: '镜像强度', type: 'range', min: 20, max: 100, step: 5, unit: '%' },
+        { key: 'lpf', label: '抗镜像低通', type: 'select', options: [['on', '开启'], ['off', '关闭']] }
+      ]
+    },
+    ringing: {
+      defaults: { filterType: 'linear', steepness: 70, latency: 60 },
+      presets: [
+        ['Linear Sharp', { filterType: 'linear', steepness: 85, latency: 70 }],
+        ['Minimum Phase', { filterType: 'minimum', steepness: 70, latency: 55 }],
+        ['Slow Roll-off', { filterType: 'slow', steepness: 35, latency: 40 }],
+        ['Short Delay', { filterType: 'short', steepness: 55, latency: 20 }]
+      ],
+      controls: [
+        { key: 'filterType', label: '滤波类型', type: 'select', options: [['linear', 'Linear phase'], ['minimum', 'Minimum phase'], ['slow', 'Slow'], ['short', 'Short delay']] },
+        { key: 'steepness', label: '滚降陡峭度', type: 'range', min: 20, max: 95, step: 5, unit: '%' },
+        { key: 'latency', label: '延迟预算', type: 'range', min: 10, max: 90, step: 5, unit: '%' }
+      ]
+    },
+    ledger: {
+      defaults: { target: 35, leakage: 0, steps: 36 },
+      presets: [
+        ['稳定目标', { target: 35, leakage: 0, steps: 36 }],
+        ['高目标值', { target: 75, leakage: 0, steps: 36 }],
+        ['短窗口', { target: 35, leakage: 0, steps: 18 }],
+        ['轻微泄漏', { target: 55, leakage: 15, steps: 36 }]
+      ],
+      controls: [
+        { key: 'target', label: '目标平均值', type: 'range', min: 5, max: 95, step: 5, unit: '%' },
+        { key: 'leakage', label: '账本泄漏', type: 'range', min: 0, max: 30, step: 5, unit: '%' },
+        { key: 'steps', label: '反馈步数', type: 'select', options: [[18, '18 步'], [36, '36 步'], [54, '54 步']] }
+      ]
+    },
+    osrspread: {
+      defaults: { osr: 64, noise: 1, band: 20 },
+      presets: [
+        ['OSR 64', { osr: 64, noise: 1, band: 20 }],
+        ['OSR 16', { osr: 16, noise: 1, band: 20 }],
+        ['OSR 128', { osr: 128, noise: 1, band: 20 }],
+        ['更宽音频带', { osr: 64, noise: 1, band: 30 }]
+      ],
+      controls: [
+        { key: 'osr', label: 'OSR', type: 'select', options: [[16, '16'], [32, '32'], [64, '64'], [128, '128']] },
+        { key: 'noise', label: '总噪声量', type: 'range', min: .5, max: 2, step: .1, unit: 'x' },
+        { key: 'band', label: '目标带宽', type: 'range', min: 10, max: 40, step: 5, unit: 'kHz' }
+      ]
+    },
+    analogfilter: {
+      defaults: { cutoff: 28, order: 2, load: 'normal' },
+      presets: [
+        ['平衡输出', { cutoff: 28, order: 2, load: 'normal' }],
+        ['截止偏低', { cutoff: 18, order: 2, load: 'normal' }],
+        ['高频残留', { cutoff: 60, order: 1, load: 'normal' }],
+        ['后级负载重', { cutoff: 32, order: 3, load: 'heavy' }]
+      ],
+      controls: [
+        { key: 'cutoff', label: '截止频率', type: 'range', min: 16, max: 80, step: 2, unit: 'kHz' },
+        { key: 'order', label: '滤波阶数', type: 'select', options: [[1, '一阶'], [2, '二阶'], [3, '三阶'], [4, '四阶']] },
+        { key: 'load', label: '后级负载', type: 'select', options: [['normal', '正常'], ['heavy', '较重'], ['sensitive', '高频敏感']] }
+      ]
+    },
+    decode: {
+      defaults: { source: 64, target: 88.2, slope: 80, output: 'pcm' },
+      presets: [
+        ['DSD64 到 88.2', { source: 64, target: 88.2, slope: 80, output: 'pcm' }],
+        ['保守到 176.4', { source: 64, target: 176.4, slope: 120, output: 'pcm' }],
+        ['模拟输出', { source: 128, target: 176.4, slope: 80, output: 'analog' }],
+        ['滤波不足对照', { source: 64, target: 44.1, slope: 40, output: 'pcm' }]
+      ],
+      controls: [
+        { key: 'source', label: '位流来源', type: 'select', unit: 'DSD', options: [[64, 'DSD64'], [128, 'DSD128'], [256, 'DSD256']] },
+        { key: 'target', label: '目标 PCM', type: 'select', unit: 'kHz', options: [[44.1, '44.1 kHz'], [88.2, '88.2 kHz'], [176.4, '176.4 kHz']] },
+        { key: 'slope', label: '低通衰减', type: 'range', min: 40, max: 120, step: 10, unit: 'dB' },
+        { key: 'output', label: '输出目标', type: 'select', options: [['pcm', 'PCM 文件/流'], ['analog', '模拟输出']] }
+      ]
+    }
+  };
+
+  const fmt = (v, unit = '') => `${Number(v) === Number(v).toFixed(0) * 1 ? Number(v).toFixed(0) : Number(v)}${unit ? ' ' + unit : ''}`;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const aliasOf = (f, fs) => Math.abs((((f + fs / 2) % fs) + fs) % fs - fs / 2);
+
+  function setupCanvas(canvas) {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.max(640, Math.floor(rect.width * dpr));
+    canvas.height = Math.floor(340 * dpr);
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w: rect.width, h: 340 };
+  }
+
+  function grid(ctx, w, h) {
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#050403';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(214,168,63,.10)';
+    ctx.lineWidth = 1;
+    for (let x = 40; x < w; x += 48) { ctx.beginPath(); ctx.moveTo(x, 24); ctx.lineTo(x, h - 36); ctx.stroke(); }
+    for (let y = 42; y < h - 30; y += 42) { ctx.beginPath(); ctx.moveTo(28, y); ctx.lineTo(w - 24, y); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(242,212,125,.42)';
+    ctx.beginPath(); ctx.moveTo(30, h / 2); ctx.lineTo(w - 24, h / 2); ctx.stroke();
+  }
+
+  function line(ctx, points, color, width = 2) {
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath();
+    points.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+    ctx.stroke();
+  }
+
+  function text(ctx, value, x, y, color = '#c9b98d', size = 12) {
+    ctx.fillStyle = color; ctx.font = `${size}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif`; ctx.fillText(value, x, y);
+  }
+
+  function drawSpectrum(ctx, x, y, w, h, items, maxX) {
+    ctx.strokeStyle = 'rgba(242,212,125,.36)'; ctx.strokeRect(x, y, w, h);
+    items.forEach(item => {
+      const px = x + clamp(item.x / maxX, 0, 1) * w;
+      const ph = h * item.height;
+      ctx.strokeStyle = item.color; ctx.lineWidth = item.width || 3;
+      ctx.beginPath(); ctx.moveTo(px, y + h); ctx.lineTo(px, y + h - ph); ctx.stroke();
+      text(ctx, item.label, px + 5, y + h - ph - 8, item.color, 12);
+    });
+  }
+
+  const renderers = {
+    pcm(ctx, w, h, s) {
+      grid(ctx, w, h);
+      const cy = h / 2, amp = 105 * s.amplitude / 100;
+      const cycles = Math.max(1, s.freq / 3);
+      const wave = Array.from({ length: 320 }, (_, i) => {
+        const x = 36 + i / 319 * (w - 72);
+        const y = cy - Math.sin(i / 319 * Math.PI * 2 * cycles) * amp;
+        return [x, y];
+      });
+      line(ctx, wave, 'rgba(242,212,125,.9)', 2);
+      const n = clamp(Math.round(s.sampleRate / 1.5), 10, 60);
+      const levels = Math.pow(2, Math.min(s.bitDepth, 8));
+      ctx.fillStyle = '#d6a83f'; ctx.strokeStyle = 'rgba(214,168,63,.42)';
+      for (let i = 0; i < n; i++) {
+        const t = i / (n - 1), x = 36 + t * (w - 72);
+        const raw = Math.sin(t * Math.PI * 2 * cycles) * s.amplitude / 100;
+        const q = Math.round((raw + 1) / 2 * (levels - 1)) / (levels - 1) * 2 - 1;
+        const y = cy - q * 105;
+        ctx.beginPath(); ctx.moveTo(x, cy); ctx.lineTo(x, y); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.fill();
+      }
+      text(ctx, '连续波形', 38, 34, '#f2d47d'); text(ctx, '采样点落到有限幅度刻度', 38, 54);
+    },
+    nyquist(ctx, w, h, s) {
+      grid(ctx, w, h);
+      const ny = s.sampleRate / 2, alias = aliasOf(s.freq, s.sampleRate);
+      drawSpectrum(ctx, 42, 70, w - 84, 150, [
+        { x: s.freq, height: s.filter === 'on' && s.freq > ny * .9 ? .35 : .9, color: '#f2d47d', label: `输入 ${s.freq} kHz` },
+        { x: alias, height: s.freq > ny && s.filter === 'off' ? .72 : .18, color: '#ffcc66', label: `重建 ${alias.toFixed(1)} kHz`, width: 5 },
+        { x: ny, height: 1, color: 'rgba(255,255,255,.45)', label: 'Nyquist', width: 1 }
+      ], Math.max(s.sampleRate, 64));
+      text(ctx, s.freq > ny ? '超过 Nyquist：采样点会把高频解释成低频' : '低于 Nyquist：频率位置仍在可表示范围内', 44, 250, s.freq > ny ? '#ffcc66' : '#f2d47d', 14);
+    },
+    bitstream(ctx, w, h, s) {
+      grid(ctx, w, h);
+      const leftW = (w - 80) * .48, baseX = 42, cy = h / 2;
+      const shownLevels = clamp(Math.pow(2, Math.min(s.bitDepth, 5)), 2, 32);
+      for (let i = 0; i < shownLevels; i++) {
+        const y = 72 + i / (shownLevels - 1) * 180 + Math.sin(i * 1.7) * s.mismatch * 3;
+        ctx.strokeStyle = 'rgba(214,168,63,.22)'; ctx.beginPath(); ctx.moveTo(baseX, y); ctx.lineTo(baseX + leftW, y); ctx.stroke();
+      }
+      text(ctx, `${s.bitDepth}-bit 幅度刻度`, baseX, 44, '#f2d47d');
+      const rightX = baseX + leftW + 44, pulses = Math.round(s.rate / 2);
+      text(ctx, `${s.rate}x 时间密度`, rightX, 44, '#f2d47d');
+      for (let i = 0; i < pulses; i++) {
+        const x = rightX + i / (pulses - 1) * (w - rightX - 42);
+        const density = .5 + .36 * Math.sin(i / pulses * Math.PI * 2);
+        const high = (i % 10) / 10 < density;
+        ctx.strokeStyle = high ? '#f2d47d' : 'rgba(201,185,141,.28)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(x, cy + 70); ctx.lineTo(x, high ? cy - 70 : cy + 35); ctx.stroke();
+      }
+    },
+    filter(ctx, w, h, s) {
+      grid(ctx, w, h);
+      const max = Math.max(4, s.osr * 2), images = [];
+      images.push({ x: .8, height: .82, color: '#f2d47d', label: '音频带' });
+      for (let i = 1; i <= Math.min(s.osr, 8); i++) {
+        const attenuation = s.filterType === 'nos' ? .55 : s.filterType === 'slow' ? .24 : s.filterType === 'minimum' ? .18 : .1;
+        images.push({ x: i * 2, height: attenuation / Math.sqrt(i), color: 'rgba(255,204,102,.75)', label: i === 1 ? '镜像' : '' });
+      }
+      drawSpectrum(ctx, 42, 72, w - 84, 150, images, max);
+      const ring = s.filterType === 'sharp' ? '振铃较长，频域边界干净' : s.filterType === 'slow' ? '振铃较短，边界较缓' : s.filterType === 'minimum' ? '预振铃少，相位不完全线性' : '镜像更多，依赖模拟端处理';
+      text(ctx, ring, 44, 250, '#f2d47d', 14);
+      text(ctx, `过渡带宽度：${s.transition}%`, 44, 272);
+    },
+    shaping(ctx, w, h, s) {
+      grid(ctx, w, h);
+      const pts = [];
+      for (let i = 0; i < 240; i++) {
+        const x = 42 + i / 239 * (w - 84);
+        const f = i / 239;
+        const base = 210 - Math.log2(s.bits + 1) * 12;
+        const shaped = base - s.order * 34 * Math.exp(-f * 7) + Math.pow(f, 1.15) * s.order * 52 - Math.log2(s.osr / 16) * 12;
+        pts.push([x, clamp(shaped, 55, 270)]);
+      }
+      ctx.fillStyle = 'rgba(214,168,63,.12)'; ctx.fillRect(42, 78, (w - 84) / (s.osr / 8), 178);
+      line(ctx, pts, '#f2d47d', 3);
+      text(ctx, '音频带内噪声被压低', 52, 96, '#f2d47d');
+      text(ctx, '高频噪声抬升，交给低通滤波处理', w * .45, 260, '#c9b98d');
+    },
+    dynamic(ctx, w, h, s) {
+      grid(ctx, w, h);
+      const ideal = s.bitDepth * 6.02;
+      const usable = Math.min(ideal, Math.abs(s.noise)) - s.headroom;
+      const x = 64, y = 72, bw = w - 128, bh = 170;
+      ctx.strokeStyle = 'rgba(242,212,125,.42)'; ctx.strokeRect(x, y, bw, bh);
+      const idealW = clamp(ideal / 150, 0, 1) * bw;
+      const noiseW = clamp(Math.abs(s.noise) / 150, 0, 1) * bw;
+      const usableW = clamp(usable / 150, 0, 1) * bw;
+      ctx.fillStyle = 'rgba(214,168,63,.16)'; ctx.fillRect(x, y + 28, idealW, 32);
+      ctx.fillStyle = 'rgba(242,212,125,.55)'; ctx.fillRect(x, y + 78, noiseW, 32);
+      ctx.fillStyle = 'rgba(255,204,102,.84)'; ctx.fillRect(x, y + 128, usableW, 32);
+      text(ctx, '理论位深动态范围', x + 8, y + 49, '#f2d47d');
+      text(ctx, '设备底噪限制', x + 8, y + 99, '#080705');
+      text(ctx, '扣除录音余量后的可用空间', x + 8, y + 149, '#080705');
+      text(ctx, '位深增加不等于真实设备一定用满理论范围', x, 290, '#c9b98d', 14);
+    },
+    fourier(ctx, w, h, s) {
+      grid(ctx, w, h);
+      const cy = 172, amp = 82;
+      const sum = [];
+      for (let i = 0; i < 360; i++) {
+        const t = i / 359;
+        let v = 0;
+        for (let k = 1; k <= s.harmonics; k++) v += Math.sin(2 * Math.PI * s.fundamental * k * t + (s.phase * Math.PI / 180) * (k - 1)) / k;
+        sum.push([38 + t * (w - 76), cy - v * amp / 1.8]);
+      }
+      line(ctx, sum, '#f2d47d', 3);
+      for (let k = 1; k <= s.harmonics; k++) {
+        const x = 52 + k * 34;
+        ctx.fillStyle = 'rgba(214,168,63,.45)'; ctx.fillRect(x, 282 - 120 / k, 18, 120 / k);
+      }
+      text(ctx, '时域：多条正弦叠加成复杂波形', 42, 42, '#f2d47d');
+      text(ctx, '频域：每根柱子是一项频率成分', 42, 304, '#c9b98d');
+    },
+    transition(ctx, w, h, s) {
+      grid(ctx, w, h);
+      const ny = s.sampleRate / 2, trans = Math.max(0, ny - s.audioBand);
+      drawSpectrum(ctx, 46, 76, w - 92, 150, [
+        { x: s.audioBand, height: .9, color: '#f2d47d', label: '音频上限' },
+        { x: ny, height: .9, color: 'rgba(255,255,255,.45)', label: 'Nyquist', width: 1 }
+      ], s.sampleRate / 2 + 8);
+      const x1 = 46 + (s.audioBand / (s.sampleRate / 2 + 8)) * (w - 92);
+      const x2 = 46 + (ny / (s.sampleRate / 2 + 8)) * (w - 92);
+      ctx.fillStyle = 'rgba(214,168,63,.18)'; ctx.fillRect(x1, 78, Math.max(2, x2 - x1), 146);
+      text(ctx, `过渡带约 ${trans.toFixed(2)} kHz`, 54, 260, trans < 3 ? '#ffcc66' : '#f2d47d', 14);
+      text(ctx, s.rolloff === 'sharp' ? '窄过渡带要求更陡滤波' : '更宽过渡带让滤波更从容', 54, 282);
+    },
+    dacerror(ctx, w, h, s) {
+      grid(ctx, w, h);
+      const levels = 24, x0 = 58, x1 = w - 58, y0 = 260, scale = 160 / levels;
+      const errScale = s.correction === 'calibrated' ? .35 : 1;
+      line(ctx, [[x0, y0], [x1, 90]], 'rgba(242,212,125,.25)', 2);
+      ctx.strokeStyle = '#f2d47d'; ctx.lineWidth = 2;
+      for (let i = 0; i <= levels; i++) {
+        const t = i / levels;
+        const idealY = y0 - i * scale;
+        const y = idealY + Math.sin(i * 1.9) * s.mismatch * 3.4 * errScale;
+        const x = x0 + t * (x1 - x0);
+        ctx.beginPath(); ctx.moveTo(x - 8, y); ctx.lineTo(x + 8, y); ctx.stroke();
+      }
+      text(ctx, '理想刻度应均匀排列；偏差会变成非线性误差', 48, 42, '#f2d47d');
+      text(ctx, `${s.bitDepth}-bit 的“格子”越细，模拟匹配压力越高`, 48, 304, '#c9b98d');
+    },
+    density(ctx, w, h, s) {
+      grid(ctx, w, h);
+      const n = Number(s.window), highCount = Math.round(n * s.level / 100), x0 = 46, gap = (w - 92) / n;
+      for (let i = 0; i < n; i++) {
+        const threshold = i < highCount;
+        const x = x0 + i * gap + gap * .18;
+        const y = threshold ? 104 : 220;
+        ctx.fillStyle = threshold ? '#f2d47d' : 'rgba(201,185,141,.28)';
+        ctx.fillRect(x, y, Math.max(2, gap * .55), threshold ? 116 : 38);
+      }
+      ctx.strokeStyle = 'rgba(242,212,125,.5)'; ctx.beginPath(); ctx.moveTo(46, 220 - (s.level / 100) * 116); ctx.lineTo(w - 46, 220 - (s.level / 100) * 116); ctx.stroke();
+      text(ctx, `窗口平均约 ${s.level}%`, 48, 58, '#f2d47d');
+      text(ctx, s.bitMode === '1bit' ? '1-bit 只靠高低脉冲密度表达平均趋势' : '少 bit 内部量化会让单步更细，但仍依赖高速平均', 48, 298);
+    },
+    zeroimage(ctx, w, h, s) {
+      grid(ctx, w, h);
+      const max = s.factor * 2 + 1;
+      const items = [{ x: .6, height: .85, color: '#f2d47d', label: '基带' }];
+      for (let i = 1; i <= s.factor; i++) {
+        items.push({ x: i * 2, height: (s.lpf === 'on' ? .22 : .75) * s.imageGain / 100 / Math.sqrt(i), color: 'rgba(255,204,102,.8)', label: i === 1 ? '镜像副本' : '' });
+      }
+      drawSpectrum(ctx, 44, 76, w - 88, 150, items, max);
+      text(ctx, s.lpf === 'on' ? '低通把零插入产生的镜像压下去' : '只插零会留下明显频谱镜像', 46, 260, '#f2d47d', 14);
+    },
+    ringing(ctx, w, h, s) {
+      grid(ctx, w, h);
+      const cx = w / 2, cy = 172, steep = s.steepness / 100;
+      const pts = [];
+      for (let i = -180; i <= 180; i++) {
+        const t = i / 38;
+        const env = Math.exp(-Math.abs(t) / (1.1 + (1 - steep) * 1.8));
+        let preFactor = s.filterType === 'linear' ? 1 : s.filterType === 'minimum' ? .1 : .35;
+        if (s.filterType === 'short') preFactor = .2;
+        const side = i < 0 ? preFactor : 1;
+        const v = (i === 0 ? 1 : Math.sin(t * 5) / (t * 5)) * env * side;
+        pts.push([cx + i, cy - v * 120]);
+      }
+      line(ctx, pts, '#f2d47d', 3);
+      ctx.strokeStyle = 'rgba(255,204,102,.6)'; ctx.beginPath(); ctx.moveTo(cx, 54); ctx.lineTo(cx, 286); ctx.stroke();
+      text(ctx, '瞬态', cx + 8, 72, '#f2d47d');
+      text(ctx, s.filterType === 'linear' ? '线性相位：前后振铃更对称' : '非线性/短延迟策略：预振铃更少，取舍转到相位或阻带', 42, 304);
+    },
+    ledger(ctx, w, h, s) {
+      grid(ctx, w, h);
+      let acc = 0, high = 0;
+      const n = Number(s.steps), x0 = 48, gap = (w - 96) / n;
+      const pts = [];
+      for (let i = 0; i < n; i++) {
+        acc = acc * (1 - s.leakage / 100) + s.target / 100 - (acc >= 0 ? 1 : 0);
+        const yout = acc >= 0 ? 1 : 0;
+        high += yout;
+        const x = x0 + i * gap;
+        ctx.fillStyle = yout ? '#f2d47d' : 'rgba(201,185,141,.25)';
+        ctx.fillRect(x, yout ? 96 : 220, Math.max(2, gap * .55), yout ? 124 : 34);
+        pts.push([x, 172 - acc * 58]);
+      }
+      line(ctx, pts, 'rgba(255,204,102,.82)', 2);
+      text(ctx, `账本累积误差，迫使平均值靠近 ${(s.target).toFixed(0)}%`, 44, 54, '#f2d47d');
+      text(ctx, `实际高电平比例约 ${Math.round(high / n * 100)}%`, 44, 304, '#c9b98d');
+    },
+    osrspread(ctx, w, h, s) {
+      grid(ctx, w, h);
+      const room = w - 110, x = 55, y = 90, hbar = 82;
+      const bandW = room / (s.osr / 4);
+      ctx.strokeStyle = 'rgba(242,212,125,.35)'; ctx.strokeRect(x, y, room, hbar);
+      ctx.fillStyle = 'rgba(214,168,63,.65)'; ctx.fillRect(x, y, Math.max(10, bandW), hbar);
+      const grains = Math.round(180 * s.noise);
+      ctx.fillStyle = 'rgba(242,212,125,.55)';
+      for (let i = 0; i < grains; i++) {
+        const px = x + (i * 37 % room);
+        const py = y + (i * 19 % hbar);
+        ctx.fillRect(px, py, 2, 2);
+      }
+      text(ctx, '同样噪声撒到更宽频带，落进音频带的比例下降', 44, 230, '#f2d47d', 14);
+      text(ctx, `音频带占比约 ${(100 / (s.osr / 4)).toFixed(1)}%`, 44, 256);
+    },
+    analogfilter(ctx, w, h, s) {
+      grid(ctx, w, h);
+      const pts = [];
+      for (let i = 0; i < 260; i++) {
+        const f = 5 + i / 259 * 120;
+        const gain = 1 / Math.sqrt(1 + Math.pow(f / s.cutoff, 2 * s.order));
+        pts.push([48 + i / 259 * (w - 96), 250 - gain * 160]);
+      }
+      line(ctx, pts, '#f2d47d', 3);
+      ctx.fillStyle = 'rgba(214,168,63,.12)'; ctx.fillRect(48, 88, (20 / 120) * (w - 96), 164);
+      text(ctx, '音频带尽量平坦', 56, 108, '#f2d47d');
+      text(ctx, '超声噪声与开关残留需要被压低', w * .46, 260, '#c9b98d');
+      text(ctx, `截止 ${s.cutoff} kHz，${s.order} 阶，负载：${s.load}`, 48, 304, '#f2d47d');
+    },
+    decode(ctx, w, h, s) {
+      grid(ctx, w, h);
+      const boxes = ['高速位流', '数字低通', '抽取降采样', s.output === 'pcm' ? 'PCM 输出' : '模拟低通'];
+      const bw = (w - 96) / 4;
+      boxes.forEach((b, i) => {
+        const x = 42 + i * bw;
+        ctx.strokeStyle = 'rgba(214,168,63,.46)'; ctx.fillStyle = 'rgba(18,16,11,.9)';
+        ctx.fillRect(x, 76, bw - 16, 72); ctx.strokeRect(x, 76, bw - 16, 72);
+        text(ctx, b, x + 14, 118, i === 0 ? '#f2d47d' : '#c9b98d', 14);
+        if (i < 3) { text(ctx, '→', x + bw - 6, 118, '#f2d47d', 24); }
+      });
+      drawSpectrum(ctx, 48, 190, w - 96, 92, [
+        { x: 20, height: .82, color: '#f2d47d', label: '音乐' },
+        { x: 120, height: s.slope / 140, color: 'rgba(255,204,102,.7)', label: '高频噪声' },
+        { x: s.target / 2, height: .7, color: 'rgba(255,255,255,.42)', label: '目标 Nyquist', width: 1 }
+      ], 180);
+      text(ctx, `DSD${s.source} → ${s.target} kHz，滤波衰减 ${s.slope} dB`, 48, 318, '#f2d47d');
+    }
+  };
+
+  function metrics(kind, s) {
+    if (kind === 'dynamic') return [['理论动态范围', `${(s.bitDepth * 6.02).toFixed(1)} dB`], ['设备底噪', `${s.noise} dBFS`], ['可用余量', `${(Math.min(s.bitDepth * 6.02, Math.abs(s.noise)) - s.headroom).toFixed(1)} dB`]];
+    if (kind === 'fourier') return [['基频', `${s.fundamental}x`], ['泛音', `${s.harmonics} 个`], ['相位偏移', `${s.phase}°`]];
+    if (kind === 'transition') return [['Nyquist', `${(s.sampleRate / 2).toFixed(2)} kHz`], ['过渡带', `${Math.max(0, s.sampleRate / 2 - s.audioBand).toFixed(2)} kHz`], ['滚降', s.rolloff]];
+    if (kind === 'dacerror') return [['位深', `${s.bitDepth}-bit`], ['刻度误差', `${s.mismatch}%`], ['校正', s.correction === 'calibrated' ? '有' : '无']];
+    if (kind === 'density') return [['目标平均', `${s.level}%`], ['窗口', `${s.window} 点`], ['模式', s.bitMode]];
+    if (kind === 'zeroimage') return [['升采样', `${s.factor}x`], ['镜像强度', `${s.imageGain}%`], ['低通', s.lpf === 'on' ? '开启' : '关闭']];
+    if (kind === 'ringing') return [['类型', s.filterType], ['陡峭度', `${s.steepness}%`], ['延迟预算', `${s.latency}%`]];
+    if (kind === 'ledger') return [['目标平均', `${s.target}%`], ['账本泄漏', `${s.leakage}%`], ['步数', `${s.steps}`]];
+    if (kind === 'osrspread') return [['OSR', `${s.osr}`], ['总噪声', `${s.noise}x`], ['带宽', `${s.band} kHz`]];
+    if (kind === 'analogfilter') return [['截止频率', `${s.cutoff} kHz`], ['阶数', `${s.order} 阶`], ['负载', s.load]];
+    if (kind === 'pcm') return [['Nyquist', `${(s.sampleRate / 2).toFixed(2)} kHz`], ['量化等级', `${Math.pow(2, s.bitDepth).toLocaleString()} 级`], ['理论动态范围', `${(s.bitDepth * 6.02).toFixed(1)} dB`]];
+    if (kind === 'nyquist') return [['Nyquist', `${(s.sampleRate / 2).toFixed(2)} kHz`], ['折回频率', `${aliasOf(s.freq, s.sampleRate).toFixed(2)} kHz`], ['状态', s.freq > s.sampleRate / 2 ? '会混叠' : '可表示']];
+    if (kind === 'bitstream') return [['幅度等级', s.bitDepth === 1 ? '2 级' : `${Math.pow(2, Math.min(s.bitDepth, 24)).toLocaleString()} 级`], ['时间密度', `${s.rate}x`], ['刻度误差', `${s.mismatch}%`]];
+    if (kind === 'filter') return [['内部速率', `${s.osr}x`], ['滤波策略', s.filterType], ['过渡带', `${s.transition}%`]];
+    if (kind === 'shaping') return [['OSR', `${s.osr}`], ['量化器', `${s.bits}-bit`], ['整形阶数', `${s.order} 阶`]];
+    return [['来源', `DSD${s.source}`], ['目标', `${s.target} kHz`], ['滤波衰减', `${s.slope} dB`]];
+  }
+
+  function initPlayground(root) {
+    const kind = root.dataset.playground;
+    const cfg = CONFIGS[kind];
+    if (!cfg) return;
+    const state = { ...cfg.defaults };
+    const fields = root.querySelector('.pg-fields');
+    const presets = root.querySelector('.pg-presets');
+    const canvas = root.querySelector('canvas');
+    const metricBox = root.querySelector('.pg-metrics');
+
+    cfg.presets.forEach(([name, values], i) => {
+      const btn = document.createElement('button'); btn.className = 'pg-button' + (i === 0 ? ' active' : ''); btn.type = 'button'; btn.textContent = name;
+      btn.addEventListener('click', () => { Object.assign(state, values); root.querySelectorAll('.pg-button').forEach(b => b.classList.remove('active')); btn.classList.add('active'); syncControls(); updateAll(); });
+      presets.appendChild(btn);
+    });
+
+    cfg.controls.forEach(control => {
+      const wrap = document.createElement('div'); wrap.className = 'pg-field';
+      const label = document.createElement('label'); label.innerHTML = `<span>${control.label}</span><span class="pg-value" data-value="${control.key}"></span>`;
+      let input;
+      if (control.type === 'select') {
+        input = document.createElement('select');
+        control.options.forEach(([value, name]) => { const opt = document.createElement('option'); opt.value = value; opt.textContent = name; input.appendChild(opt); });
+      } else {
+        input = document.createElement('input'); input.type = 'range'; input.min = control.min; input.max = control.max; input.step = control.step;
+      }
+      input.dataset.key = control.key;
+      input.addEventListener('input', () => { state[control.key] = Number(input.value) == input.value ? Number(input.value) : input.value; updateAll(); });
+      wrap.appendChild(label); wrap.appendChild(input); fields.appendChild(wrap);
+    });
+
+    function syncControls() {
+      cfg.controls.forEach(control => {
+        const input = fields.querySelector(`[data-key="${control.key}"]`);
+        const value = fields.querySelector(`[data-value="${control.key}"]`);
+        input.value = state[control.key];
+        const option = control.options && control.options.find(o => String(o[0]) === String(state[control.key]));
+        value.textContent = option ? option[1] : fmt(state[control.key], control.unit || '');
+      });
+    }
+
+    function updateAll() {
+      syncControls();
+      const { ctx, w, h } = setupCanvas(canvas);
+      renderers[kind](ctx, w, h, state);
+      metricBox.innerHTML = metrics(kind, state).map(([label, value]) => `<div class="pg-metric"><b>${value}</b><span>${label}</span></div>`).join('');
+    }
+    window.addEventListener('resize', updateAll);
+    updateAll();
+  }
+
+  document.querySelectorAll('[data-playground]').forEach(initPlayground);
+})();
+</script>
+
+</body>
+</html>
